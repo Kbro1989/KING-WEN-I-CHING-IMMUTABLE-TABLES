@@ -103,3 +103,4 @@ def test_major_page_5_equations_detected(piaa_page_5):
     assert "wc" in cand_texts or "bc" in cand_texts  # Eq (4)
     assert "H(" in cand_texts  # Eq (5)
     assert "Σ" in cand_texts or "Sigma" in cand_texts or "µ" in cand_texts  # Eqs (4), (8), (9), (10)
+

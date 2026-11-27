@@ -63,14 +63,14 @@ old = """        # Crop PDF region or render HTML page using bbox coordinates
             # Convert bbox from PDF points to PyMuPDF coordinates
             # PDF coordinates are 72 pts per inch
             scale = 1.0  # adjustment factor for rendering quality
-            rect = fitz.Rect(bbox['x0'] * scale, bbox['y0'] * scale,
+            rect = pymupdf.Rect(bbox['x0'] * scale, bbox['y0'] * scale,
                            bbox['x1'] * scale, bbox['y1'] * scale)
             
             if is_pdf and source_path.suffix.lower() == '.pdf':
-                doc = fitz.open(str(source_path))
+                doc = pymupdf.open(str(source_path))
                 page = doc[0]  # assume single page for now
                 try:
-                    pix = page.get_pixmap(matrix=fitz.Matrix(4, 4), clip=rect)
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(4, 4), clip=rect)
                     img_array = np.frombuffer(pix.samples, dtype=np.uint8)
                     img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
                     doc.close()
@@ -83,12 +83,12 @@ old = """        # Crop PDF region or render HTML page using bbox coordinates
                 # HTML: render page at specific coordinates
                 # Use PyMuPDF to parse HTML and render specific region
                 # HTML coordinates are CSS pixels, need to account for scaling
-                doc = fitz.open(str(source_path))
+                doc = pymupdf.open(str(source_path))
                 if doc.page_count > 0:
                     page = doc[0]
                     # Render at higher resolution for better OCR
                     zoom = 4.0  # 4x zoom
-                    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+                    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
                     img_array = np.frombuffer(pix.samples, dtype=np.uint8)
                     img = cv2.imdecode(img_array, cv2.IMREAD_COLOR)
                     doc.close()

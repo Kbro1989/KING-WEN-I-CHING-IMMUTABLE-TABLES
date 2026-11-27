@@ -13,7 +13,7 @@ Invariants:
     - Detector receives NO gold coordinates or equation identifiers.
     - OCR (Pix2Text) is excluded; geometry-only detection.
     - All file writes use encoding="utf-8".
-    - Page numbering: 1-based in output, 0-based for fitz.open indexing.
+    - Page numbering: 1-based in output, 0-based for pymupdf.open indexing.
 
 Usage:
     python scripts/blind_detection_run_1505.py
@@ -91,11 +91,11 @@ def run_blind_detection():
     print("[blind_detection] PDF hash VERIFIED against frozen manifest value.", flush=True)
 
     try:
-        import fitz
+import pymupdf
     except ImportError:
-        import pymupdf as fitz
+import pymupdf
 
-    doc = fitz.open(str(PDF_PATH))
+    doc = pymupdf.open(str(PDF_PATH))
     total_pages = len(doc)
     print(f"[blind_detection] PDF opened: {total_pages} pages total.", flush=True)
 

@@ -1,9 +1,9 @@
 import re
 from pathlib import Path
-import fitz
+import pymupdf
 
 pdf_path = Path(r'C:\Users\krist\Desktop\zotero\learning-corpus\graph-neural-networks\2305.08038_Graph State Space Models.pdf')
-doc = fitz.open(str(pdf_path))
+doc = pymupdf.open(str(pdf_path))
 print(f'Total pages: {len(doc)}')
 for page_num in range(len(doc)):
     page = doc[page_num]

@@ -54,3 +54,4 @@ def test_page6_eq11_chroma_vinculum(page6_report):
     chroma = eq11["l3_chroma_geometry"]
     assert chroma["has_vector_match"] is True
     assert chroma["vinculums_detected"] > 0
+

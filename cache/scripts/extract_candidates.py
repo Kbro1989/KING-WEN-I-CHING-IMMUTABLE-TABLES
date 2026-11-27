@@ -1,7 +1,7 @@
 import json
 import re
 from pathlib import Path
-import fitz
+import pymupdf
 
 missing = ['1907.04931', '2104.01277', '2205.01395', '2206.00364',
            '2305.08038', '2602.15881', '2605.22902', '2605.27315']
@@ -12,7 +12,7 @@ pdfs = list(pdf_dir.rglob('*.pdf'))
 MATH_SYMBOLS = r'[=∑∫√±×÷≤≥≠≈∞∂∇αβγδεζηθλμπρστφχψω]'
 
 def extract_candidates(pdf_path):
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     candidates = []
     for page_num in range(len(doc)):
         page = doc[page_num]

@@ -28,9 +28,9 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import hierarchical_region_proposals as hrp
 
 try:
-    import fitz
+import pymupdf
 except ImportError:
-    import pymupdf as fitz
+import pymupdf
 
 PDF_PATH = REPO_ROOT / "DATASETS" / "benchmark_pdfs" / "2102.03334.pdf"
 MANIFEST_PATH = REPO_ROOT / "DATASETS" / "structural_preservation" / "2102.03334_positive_control_manifest.json"
@@ -180,7 +180,7 @@ def main():
     # 1. Blind Execution of Frozen Hierarchical Generator
     pdf_sha = sha256_file(PDF_PATH)
     print(f"Opening PDF: {PDF_PATH} (SHA-256: {pdf_sha})")
-    doc = fitz.open(str(PDF_PATH))
+    doc = pymupdf.open(str(PDF_PATH))
 
     # Page 4 is index 3
     page_res = hrp.run_page(doc, 3)

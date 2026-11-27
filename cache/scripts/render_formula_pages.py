@@ -1,7 +1,7 @@
 import json
 import re
 from pathlib import Path
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 
 missing = ['1907.04931', '2104.01277', '2205.01395', '2206.00364',
            '2305.08038', '2602.15881', '2605.22902', '2605.27315']
@@ -28,7 +28,7 @@ for pid in render_papers:
     p = paper_index.get(pid)
     if not p:
         continue
-    doc = fitz.open(str(p))
+    doc = pymupdf.open(str(p))
     out_dir = render_dir / pid.replace('.', '_')
     out_dir.mkdir(exist_ok=True)
     for i in range(len(doc)):

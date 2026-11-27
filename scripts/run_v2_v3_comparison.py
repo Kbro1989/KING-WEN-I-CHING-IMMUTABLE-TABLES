@@ -47,9 +47,9 @@ from run_independent_validation_2102 import evaluate_vilt_structural_features as
 from run_independent_validation_1406 import evaluate_gan_structural_features as eval_gan_struct
 
 try:
-    import fitz
+import pymupdf
 except ImportError:
-    import pymupdf as fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
 
 # Population manifests and paths
 POPULATIONS = {
@@ -191,7 +191,7 @@ def run_comparison():
             f"SHA mismatch for {doc_id}: expected {pop_info['expected_sha256']}, got {actual_sha}"
         )
         print(f"\nProcessing {doc_id} ({pop_info['title']})...")
-        doc = fitz.open(str(pdf_path))
+        doc = pymupdf.open(str(pdf_path))
 
         v3_proposals_by_doc[doc_id] = {}
         v2_proposals_by_doc[doc_id] = {}
@@ -218,7 +218,7 @@ def run_comparison():
     neg_pdf = NEGATIVE_CONTROL["pdf_path"]
     neg_sha = sha256_file(neg_pdf)
     assert neg_sha == NEGATIVE_CONTROL["expected_sha256"], "Negative control PDF SHA mismatch"
-    neg_doc = fitz.open(str(neg_pdf))
+    neg_doc = pymupdf.open(str(neg_pdf))
     res_neg_v3 = hrp_v3.run_page_v3(
         neg_doc, NEGATIVE_CONTROL["page_0based"], NEGATIVE_CONTROL["document_id"], neg_sha
     )

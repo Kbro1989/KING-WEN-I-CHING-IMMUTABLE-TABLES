@@ -12,8 +12,7 @@ spec = importlib.util.spec_from_file_location("vision_comparison_pipeline", scri
 vision_module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vision_module)
 VisionComparer = vision_module.VisionComparer
-
-import fitz
+import pymupdf
 import cv2
 import numpy as np
 import logging

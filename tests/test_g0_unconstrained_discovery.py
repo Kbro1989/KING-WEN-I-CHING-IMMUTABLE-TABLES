@@ -208,3 +208,4 @@ def test_top_candidate_has_vector_rule(g0_result):
         f"Top candidate (score={top['composite_score']}) does not have a vector rule. "
         "The fraction bar in PIAA-001 should be detected by get_drawings()."
     )
+

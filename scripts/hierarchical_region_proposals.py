@@ -49,9 +49,9 @@ from font_aware_math_classifier import (
 )
 
 try:
-    import fitz
+import pymupdf
 except ImportError:
-    import pymupdf as fitz
+import pymupdf
 
 PDF_PATH = Path(
     r"C:\Users\krist\Desktop\zotero\learning-corpus\efficient-inference-quantization"
@@ -410,7 +410,7 @@ def main():
     if actual_pdf_sha != EXPECTED_PDF_SHA256:
         sys.exit(f"[ERROR] PDF SHA-256 mismatch: {actual_pdf_sha}")
 
-    doc = fitz.open(str(PDF_PATH))
+    doc = pymupdf.open(str(PDF_PATH))
     OUT_ROOT.mkdir(parents=True, exist_ok=True)
 
     for page_0based in [1, 2]:  # Pages 2 and 3 (0-based 1 and 2)

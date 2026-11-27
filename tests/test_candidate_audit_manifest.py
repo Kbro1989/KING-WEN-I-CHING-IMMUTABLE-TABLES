@@ -276,7 +276,7 @@ def test_adversarial_truncated_bound_detected():
         fitz = pymupdf
     except ImportError:
         try:
-            import fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
             pymupdf = fitz
         except ImportError:
             fitz = None  # type: ignore[assignment]
@@ -412,7 +412,7 @@ def test_corrected_crop_provenance_and_validation():
         fitz = pymupdf
     except ImportError:
         try:
-            import fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
             pymupdf = fitz
         except ImportError:
             fitz = None  # type: ignore[assignment]

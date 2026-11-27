@@ -84,3 +84,4 @@ def test_perimeter_contact_gate_d4_pass():
     assert gate_res["clearance_pt"] >= 2.0
     assert gate_res["gate_d4_passed"] is True
     assert gate_res["status"] == "PASSED"
+

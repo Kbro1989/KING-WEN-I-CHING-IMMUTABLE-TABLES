@@ -1,7 +1,7 @@
 import re
 import json
 from pathlib import Path
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 
 zero_papers = ['2305.08038', '2602.15881']
 pdf_dir = Path(r'C:\Users\krist\Desktop\zotero\learning-corpus')
@@ -22,7 +22,7 @@ for pid in zero_papers:
     if not p:
         results.append({'paper_id': pid, 'status': 'NOT FOUND'})
         continue
-    doc = fitz.open(str(p))
+    doc = pymupdf.open(str(p))
     total = len(doc)
     zero_count = 0
     formula_pages = []
@@ -54,6 +54,6 @@ print(f'Saved: {out}')
 for pid in zero_papers:
     p = paper_index.get(pid)
     if p:
-        doc = fitz.open(str(p))
+        doc = pymupdf.open(str(p))
         print(f'{pid}: {doc.page_count} pages, formula pages: {formula_pages}')
         doc.close()

@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -73,10 +74,25 @@ CMEX_DELIMITER_MAP = {
     "\x15": {"kind": "parenthesis", "is_opening": False, "part": "biggr", "family": "cmex"},
     "\x16": {"kind": "parenthesis", "is_opening": True, "part": "Biggl", "family": "cmex"},
     "\x17": {"kind": "parenthesis", "is_opening": False, "part": "Biggr", "family": "cmex"},
+    # CMEX single vertical bar (TeX slot 12 / \middle|)
+    "\x0c": {"kind": "vertical_bar", "is_opening": None, "part": "single_vertical", "family": "cmex"},
     # CMEX double vertical bar / norm (TeX slot 13)
     "\r": {"kind": "norm", "is_opening": None, "part": "double_vertical", "family": "cmex"},
     "\x0d": {"kind": "norm", "is_opening": None, "part": "double_vertical", "family": "cmex"},
+    # CMEX single-piece large curly braces (TeX slots 26-27 / \left\{ \right\})
+    "\x1a": {"kind": "brace", "is_opening": True, "part": "left_brace", "family": "cmex"},
+    "\x1b": {"kind": "brace", "is_opening": False, "part": "right_brace", "family": "cmex"},
 }
+
+
+def is_extensible_delimiter_char(c: str) -> bool:
+    """Return True if character is an extensible delimiter glyph from known font tables."""
+    return (
+        c in CMEX_DELIMITER_MAP
+        or c in TX_DELIMITER_MAP
+        or c in LM_DELIMITER_MAP
+        or c in "()[]{}|"
+    )
 
 TX_DELIMITER_MAP = {
     # TX Fonts math extension (txexs / txsys)
@@ -225,7 +241,13 @@ def detect_delimiter_candidates(page: pymupdf.Page, y_band: tuple[float, float])
                     text = span.get("text", "")
                     font = span.get("font", "")
                     sbox = pymupdf.Rect(span.get("bbox"))
-                    if sbox.height >= 12:
+                    # Font-metric extensible delimiters are valid at base text size (e.g. 9.96 pt in Eq 12).
+                    # Generic punctuation requires physical height >= 12 pt to filter inline text.
+                    is_font_extensible = any(
+                        ch in CMEX_DELIMITER_MAP or ch in TX_DELIMITER_MAP or ch in LM_DELIMITER_MAP
+                        for ch in text
+                    )
+                    if is_font_extensible or sbox.height >= 12:
                         for ch in text:
                             if ch in CMEX_DELIMITER_MAP or ch in TX_DELIMITER_MAP or ch in LM_DELIMITER_MAP or ch in "()[]{}|":
                                 candidates.append({
@@ -401,10 +423,76 @@ def _is_display_math_line(line: dict) -> bool:
     return has_math_font
 
 
+def _has_margin_equation_number(
+    page: pymupdf.Page,
+    y0: float,
+    y1: float,
+    *,
+    margin_x_threshold: float = 480.0,
+) -> bool:
+    """SC-8: Return True if a margin equation number is on the same typographic row
+    as the candidate line [y0, y1].
+
+    Overlap criterion: the eq-number word's y-band must overlap the candidate
+    line's y-band by at least 50% of the eq-number word's own height.  This
+    prevents catching eq-numbers from adjacent lines when line spacing is tight
+    (≤10 pt gaps), while reliably catching numbers that share the same baseline.
+
+    Used to detect independently numbered equations so that
+    _expand_multiline_cluster does not absorb them into the current cluster.
+    Only the *candidate* line being tested is checked — the anchor line may
+    carry its own equation number without triggering SC-8.
+    """
+    for w in page.get_text("words"):
+        if w[0] < margin_x_threshold:
+            continue
+        if not re.match(r"^\(\d+\)$", w[4].strip()):
+            continue
+        w_y0, w_y1 = w[1], w[3]
+        w_height = w_y1 - w_y0
+        if w_height <= 0:
+            continue
+        # Strict overlap: intersection / eq-number height >= 0.5
+        overlap = min(w_y1, y1) - max(w_y0, y0)
+        if overlap / w_height >= 0.5:
+            return True
+    return False
+
+
+def _active_column_left(page: pymupdf.Page, anchor: pymupdf.Rect) -> float:
+    """Return the left boundary of the active text column containing anchor.
+
+    Uses page block geometry to detect two-column layouts. If a two-column
+    gutter is detected and anchor falls in column 2, returns column 2 left edge.
+    Otherwise returns 0.0 (single column, no restriction).
+
+    Invariant: B_prefix ⊆ B_active_column.
+    """
+    mid_x = (anchor.x0 + anchor.x1) / 2.0
+    page_width = page.rect.width
+    blocks = page.get_text("blocks")
+    col1_x1_cands: list[float] = []
+    col2_x0_cands: list[float] = []
+    for b in blocks:
+        if b[6] == 0 and len(b[4].strip()) > 30:
+            bx0, bx1 = b[0], b[2]
+            if bx1 < page_width * 0.55:
+                col1_x1_cands.append(bx1)
+            if bx0 > page_width * 0.45:
+                col2_x0_cands.append(bx0)
+    if col1_x1_cands and col2_x0_cands:
+        col1_right = max(col1_x1_cands)
+        col2_left = min(col2_x0_cands)
+        if col2_left > col1_right and mid_x >= col1_right:
+            return col2_left
+    return 0.0
+
+
 def _expand_multiline_cluster(
     anchor_bbox: pymupdf.Rect,
     all_lines: list[dict],
     page_width: float,
+    page: pymupdf.Page | None = None,
     *,
     max_vertical_gap_pt: float = 15.0,
     max_expansion_pt: float = 50.0,
@@ -420,6 +508,8 @@ def _expand_multiline_cluster(
       SC-4: Candidate line is an equation number on the far margin (x > threshold)
       SC-5: No more lines to scan (reached page boundary)
       SC-6: Candidate line left margin deviates > 30 pt from cluster alignment
+      SC-7: Downward expansion exceeds conservative limit (subscript/superscript only)
+      SC-8: Candidate line has its own margin equation number (separate numbered equation)
 
     Returns: (expanded_rect, cluster_lines, stop_reasons)
     """
@@ -496,6 +586,10 @@ def _expand_multiline_cluster(
         if abs(lb.x0 - cluster_x0_ref) > 30.0:
             stop_reasons.append("SC-6:alignment_above_dx={:.1f}pt".format(abs(lb.x0 - cluster_x0_ref)))
             break
+        # SC-8: Stop if candidate line is independently numbered (separate equation)
+        if page is not None and _has_margin_equation_number(page, lb.y0, lb.y1):
+            stop_reasons.append("SC-8:candidate_has_margin_eq_number")
+            break
         cluster.append(l)
         min_y = lb.y0
 
@@ -562,16 +656,16 @@ def _expand_fraction_denominators(
         expanded.x0 = min(expanded.x0, dr.x0)
         expanded.x1 = max(expanded.x1, dr.x1)
 
-        # Search for denominator text below the bar (up to 30 pt)
-        denom_rect = pymupdf.Rect(dr.x0 - 5, dr.y1, dr.x1 + 5, dr.y1 + 30)
+        # Search for denominator text below the bar (up to 14 pt to avoid prose lines)
+        denom_rect = pymupdf.Rect(dr.x0 - 5, dr.y1, dr.x1 + 5, dr.y1 + 14)
         denom_words = page.get_text("words", clip=denom_rect)
         if denom_words:
             expanded.y1 = max(expanded.y1, max(w[3] for w in denom_words))
             expanded.x0 = min(expanded.x0, min(w[0] for w in denom_words))
             expanded.x1 = max(expanded.x1, max(w[2] for w in denom_words))
 
-        # Search for numerator text above the bar (up to 20 pt)
-        numer_rect = pymupdf.Rect(dr.x0 - 5, max(0, dr.y0 - 20), dr.x1 + 5, dr.y0)
+        # Search for numerator text above the bar (up to 14 pt)
+        numer_rect = pymupdf.Rect(dr.x0 - 5, max(0, dr.y0 - 14), dr.x1 + 5, dr.y0)
         numer_words = page.get_text("words", clip=numer_rect)
         if numer_words:
             expanded.y0 = min(expanded.y0, min(w[1] for w in numer_words))
@@ -619,7 +713,7 @@ def build_enclosure_completeness(page: pymupdf.Page, pair: dict) -> tuple[pymupd
     # 2a. Multi-line constituent equation expansion
     all_lines = _collect_page_lines(page)
     expanded_cluster, cluster_lines, stop_reasons = _expand_multiline_cluster(
-        bbox_delim, all_lines, page_rect.width,
+        bbox_delim, all_lines, page_rect.width, page,
     )
     m_x0 = min(m_x0, expanded_cluster.x0)
     m_y0 = min(m_y0, expanded_cluster.y0)
@@ -635,35 +729,54 @@ def build_enclosure_completeness(page: pymupdf.Page, pair: dict) -> tuple[pymupd
     m_y1 = bbox_math_post_frac.y1
 
     # 2c. Left prefix scan (LHS variable, =, operators)
-    # Use column-aware boundary: don't scan more than 80 pt left of the cluster's left edge
-    prefix_left_bound = max(0, m_x0 - 80)
+    # Column-aware boundary: establish active column left edge from page geometry
+    # to prevent absorbing tokens from an adjacent column.
+    # Vertical scope is strictly bounded to the cluster's active vertical extent
+    # (+/- 1.0 pt) so that adjacent prose or multiline rows above/below are not absorbed.
+    _col_left = _active_column_left(page, pymupdf.Rect(m_x0, m_y0, m_x1, m_y1))
+    prefix_left_bound = max(_col_left, m_x0 - 80)
     prefix_search_rect = pymupdf.Rect(
-        prefix_left_bound, m_y0 - 10, m_x0, m_y1 + 10,
+        prefix_left_bound, m_y0 - 1.0, m_x0, m_y1 + 1.0,
     )
     prefix_words = page.get_text("words", clip=prefix_search_rect)
-    # Only accept words that are structurally part of display math (near cluster x0)
-    valid_prefix_words = [
-        w for w in prefix_words
-        if any(op in w[4] for op in ["=", "+", "-", "S", "A", "M", "B", "v", "x", "C", "z", "min"])
-        and w[2] < 500  # exclude far-margin equation numbers
-        and w[0] >= prefix_left_bound  # within search window
-        and w[2] >= m_x0 - 80  # not from a different column
-    ]
+    prose_stopwords = {
+        "where", "the", "is", "in", "on", "at", "by", "for", "with", "and",
+        "or", "to", "from", "we", "as", "an", "be", "that", "this", "then",
+        "if", "let", "divergence", "kullback", "shannon", "recognize",
+    }
+    valid_prefix_words = []
+    for w in prefix_words:
+        token = w[4].strip()
+        if w[2] >= 480 or w[0] < prefix_left_bound or w[0] < _col_left:
+            continue
+        if token.lower() in prose_stopwords:
+            continue
+        # Operator or standalone math identifier (exact token match)
+        if token in {"=", "+", "-", "−", "±", "≤", "≥"} or re.match(r"^[A-Za-z][A-Za-z0-9_]*(\([A-Za-z0-9_+\-,\s]+\))?$", token):
+            valid_prefix_words.append(w)
+
     if valid_prefix_words:
         m_x0 = min(m_x0, min(w[0] for w in valid_prefix_words))
         m_y0 = min(m_y0, min(w[1] for w in valid_prefix_words))
         m_y1 = max(m_y1, max(w[3] for w in valid_prefix_words))
 
     # 2d. Right suffix scan (trailing exponents, subscripts, closing parens)
+    # Vertical scope is strictly bounded to the cluster's active vertical extent
+    # (+/- 1.0 pt) to avoid capturing subscripts or operators from neighboring equations.
+    # Margin equation numbers and opening parens on next line are explicitly excluded.
     suffix_search_rect = pymupdf.Rect(
-        m_x1, m_y0 - 10, min(page_rect.width, m_x1 + 45), m_y1 + 10,
+        m_x1, m_y0 - 1.0, min(page_rect.width, m_x1 + 45), m_y1 + 1.0,
     )
     suffix_words = page.get_text("words", clip=suffix_search_rect)
-    valid_suffix = [
-        w for w in suffix_words
-        if any(c in w[4] for c in ["2", "1", "0", "k", "n", "T", "pos", ",", ";", ")"])
-        and w[0] < 500  # exclude far-margin equation numbers
-    ]
+    suffix_tokens = {"2", "1", "0", "k", "n", "T", "pos", ",", ";", ")"}
+    valid_suffix = []
+    for w in suffix_words:
+        token = w[4].strip()
+        if w[0] >= 480 or re.match(r"^\(\d+\)$", token) or token == "(":
+            continue
+        if token in suffix_tokens:
+            valid_suffix.append(w)
+
     if valid_suffix:
         m_x1 = max(m_x1, max(w[2] for w in valid_suffix))
         m_y0 = min(m_y0, min(w[1] for w in valid_suffix))

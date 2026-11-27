@@ -23,9 +23,9 @@ import statistics
 from pathlib import Path
 
 try:
-    import fitz
+    import pymupdf
 except ImportError:
-    import pymupdf as fitz
+    import pymupdf
 import numpy as np
 import cv2
 
@@ -208,7 +208,7 @@ def script_position_candidates(chars):
 
 
 def render_visual_candidates(page, page_index, zoom, out_dir):
-    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
     image = np.frombuffer(pix.samples, dtype=np.uint8).reshape(pix.height, pix.width, pix.n)
     if pix.n == 4:
         gray = cv2.cvtColor(image, cv2.COLOR_RGBA2GRAY)
@@ -288,7 +288,7 @@ def main():
         raise SystemExit("--zoom must be between 1 and 8")
 
     args.out.mkdir(parents=True, exist_ok=True)
-    doc = fitz.open(args.pdf)
+    doc = pymupdf.open(args.pdf)
     page_indexes = selected_pages(args.pages, len(doc))
     source_hash = sha256_file(args.pdf)
     records = []

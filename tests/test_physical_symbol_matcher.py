@@ -159,3 +159,4 @@ def test_real_pdf_glyph_raster_crop_matching(matcher):
     top_mnemonics = [m["mnemonic"] for m in res["top_matches"]]
     assert len(top_mnemonics) > 0
     doc.close()
+

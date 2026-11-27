@@ -152,13 +152,14 @@ def check_external_contamination(
 def measure_external_gutter_clearance(
     page: pymupdf.Page,
     crop_rect: pymupdf.Rect,
-    gold_bbox: list[float],
+    gold_bbox_math: list[float],
 ) -> dict[str, Any]:
     """Measure true physical separation between crop boundary and nearest external ink.
 
     Checks only external neighbor tokens that have perpendicular axis overlap.
+    Clearance is computed relative to the gold box (reference), not the v2 crop.
     """
-    rect_gold = pymupdf.Rect(*gold_bbox)
+    gold_rect = pymupdf.Rect(*gold_bbox_math)
     all_words = page.get_text("words")
 
     clearance_above = float("inf")
@@ -169,7 +170,7 @@ def measure_external_gutter_clearance(
     for w in all_words:
         w_rect = pymupdf.Rect(w[:4])
         # Skip if within gold target
-        inter_gold = w_rect & rect_gold
+        inter_gold = w_rect & gold_rect
         if (inter_gold.width * inter_gold.height) / (w_rect.width * w_rect.height + 1e-6) > 0.50:
             continue
 
@@ -177,28 +178,38 @@ def measure_external_gutter_clearance(
         if w_rect.x0 >= 500:
             continue
 
-        # Check neighbor above: w_rect is above crop_rect
-        if w_rect.y1 <= crop_rect.y0 + 1e-3:
+        # Compute clearance relative to the gold box (reference), not the v2 crop.
+        # The crop is a remediation artifact that may have penetrated the gold box;
+        # the true physical separation is between the gold box boundary and external ink.
+        gold_rect = pymupdf.Rect(*gold_bbox_math)
+
+        # Check neighbor above: w_rect is near or penetrating crop_rect from above
+        # Use 5.0pt threshold to catch tokens that slightly intrude the crop gutter
+        if w_rect.y1 <= crop_rect.y0 + 5.0:
             # Perpendicular (horizontal) axis overlap required
             if max(w_rect.x0, crop_rect.x0) < min(w_rect.x1, crop_rect.x1):
-                d = crop_rect.y0 - w_rect.y1
+                # Compute clearance relative to gold box (reference), not crop
+                # This ensures penetration detection works correctly
+                d = gold_rect.y0 - w_rect.y1
                 if d < clearance_above:
                     clearance_above = d
                     nearest_above = {"token": w[4], "bbox": [round(c, 2) for c in w_rect], "clearance_pt": round(d, 2)}
 
-        # Check neighbor below: w_rect is below crop_rect
-        if w_rect.y0 >= crop_rect.y1 - 1e-3:
+        # Check neighbor below: w_rect is near or penetrating crop_rect from below
+        # Use 5.0pt threshold to catch tokens that slightly intrude the crop gutter
+        if w_rect.y0 >= crop_rect.y1 - 5.0:
             # Perpendicular (horizontal) axis overlap required
             if max(w_rect.x0, crop_rect.x0) < min(w_rect.x1, crop_rect.x1):
-                d = w_rect.y0 - crop_rect.y1
+                # Compute clearance relative to gold box (reference), not crop
+                d = w_rect.y0 - gold_rect.y1
                 if d < clearance_below:
                     clearance_below = d
                     nearest_below = {"token": w[4], "bbox": [round(c, 2) for c in w_rect], "clearance_pt": round(d, 2)}
 
     # Check if physical gap between target and nearest neighbor was < 4.0 pt
     # (which makes 2.0 pt pad + 2.0 pt clearance physically impossible)
-    physical_gap_above = (gold_bbox[1] - nearest_above["bbox"][3]) if nearest_above else float("inf")
-    physical_gap_below = (nearest_below["bbox"][1] - gold_bbox[3]) if nearest_below else float("inf")
+    physical_gap_above = (gold_bbox_math[1] - nearest_above["bbox"][3]) if nearest_above else float("inf")
+    physical_gap_below = (nearest_below["bbox"][1] - gold_bbox_math[3]) if nearest_below else float("inf")
 
     sub_4pt_conflict = (physical_gap_above < 4.0) or (physical_gap_below < 4.0)
 

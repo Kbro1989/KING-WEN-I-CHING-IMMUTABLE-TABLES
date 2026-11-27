@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-import fitz  # PyMuPDF
+import pymupdf  # PyMuPDF
 
 missing = ['1907.04931', '2104.01277', '2205.01395', '2206.00364',
            '2305.08038', '2602.15881', '2605.22902', '2605.27315']
@@ -30,7 +30,7 @@ for pid in missing:
     if not p:
         reference_plan.append({'paper_id': pid, 'status': 'pdf_not_found'})
         continue
-    doc = fitz.open(str(p))
+    doc = pymupdf.open(str(p))
     total = len(doc)
     pages_to_check = select_sample_pages(total)
     page_details = []

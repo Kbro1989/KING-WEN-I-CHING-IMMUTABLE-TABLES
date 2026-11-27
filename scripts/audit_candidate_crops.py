@@ -26,7 +26,7 @@ try:
     fitz = pymupdf
 except ImportError:
     try:
-        import fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
         pymupdf = fitz
     except ImportError:
         pymupdf = None  # type: ignore[assignment]

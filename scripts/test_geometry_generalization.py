@@ -30,7 +30,7 @@ if sys.platform == 'win32':
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / 'scripts'))
 
-import pymupdf as fitz
+import pymupdf
 import cv2
 import numpy as np
 from pix2text import Pix2Text
@@ -103,7 +103,7 @@ def run_tests():
     results = []
 
     for s in samples:
-        doc = fitz.open(s['pdf'])
+        doc = pymupdf.open(s['pdf'])
         page = doc[s['page'] - 1]
         b = s['bbox']
 
@@ -114,8 +114,8 @@ def run_tests():
         sample_res = {'sample': s['desc'], 'paper': s['paper'], 'page': s['page'], 'configs': {}}
 
         for name, px, py in geometries:
-            rect = fitz.Rect(b['x0'] - px, b['y0'] - py, b['x1'] + px, b['y1'] + py)
-            pix = page.get_pixmap(matrix=fitz.Matrix(4, 4), clip=rect, colorspace=fitz.csRGB, alpha=False)
+            rect = pymupdf.Rect(b['x0'] - px, b['y0'] - py, b['x1'] + px, b['y1'] + py)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(4, 4), clip=rect, colorspace=pymupdf.csRGB, alpha=False)
             img_bgr = cv2.imdecode(np.frombuffer(pix.tobytes('png'), dtype=np.uint8), cv2.IMREAD_COLOR)
             img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
             pil_img = Image.fromarray(img_rgb)

@@ -1,7 +1,7 @@
-import fitz, json
+import pymupdf, json
 from pathlib import Path
 
-doc = fitz.open("DATASETS/benchmark_pdfs/2102.03334.pdf")
+doc = pymupdf.open("DATASETS/benchmark_pdfs/2102.03334.pdf")
 p = doc[3] # Page 4
 raw = p.get_text("rawdict")
 

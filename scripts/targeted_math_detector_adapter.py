@@ -32,6 +32,15 @@ from targeted_math_detector import (
     script_position_candidates,
 )
 
+try:
+    from v2_delimiter_aware_structural_recovery import is_extensible_delimiter_char
+except ImportError:
+    try:
+        from scripts.v2_delimiter_aware_structural_recovery import is_extensible_delimiter_char
+    except ImportError:
+        def is_extensible_delimiter_char(c: str) -> bool:
+            return False
+
 MATH_FONT_TOKENS = ("cmex", "cmsy", "cmmi", "cmbx", "cmmib", "msbm", "nimbus")
 RELATION_SYMBOLS = set("=<>≤≥≠≈∝∈∉∼≡|")
 EQ_LABEL_PATTERN = re.compile(r"^\((\d+|[A-Za-z0-9\.\-]+)\)$")
@@ -134,7 +143,7 @@ def _extract_candidate_lines(page: pymupdf.Page) -> list[dict]:
             if not stripped:
                 continue
 
-            math_chars = sum(is_math_char(c) for c in text)
+            math_chars = sum(is_math_char(c) or is_extensible_delimiter_char(c) for c in text)
             ratio = math_chars / len(text)
             has_relation = any(c in RELATION_SYMBOLS for c in text)
             has_mfont = any(is_math_font(f) for f in fonts)

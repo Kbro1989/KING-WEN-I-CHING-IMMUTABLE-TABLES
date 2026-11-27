@@ -1,7 +1,7 @@
 import json
 import re
 from pathlib import Path
-import fitz
+import pymupdf
 
 missing = ['1907.04931', '2104.01277', '2205.01395', '2206.00364',
            '2305.08038', '2602.15881', '2605.22902', '2605.27315']
@@ -48,7 +48,7 @@ for pid in missing:
             break
     if p is None:
         continue
-    doc = fitz.open(str(p))
+    doc = pymupdf.open(str(p))
     pages = doc
     candidates = []
     for page_num in range(len(doc)):

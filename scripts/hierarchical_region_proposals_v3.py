@@ -72,9 +72,9 @@ from font_aware_math_classifier import (
 from hierarchical_region_proposals import extract_hierarchical_observations
 
 try:
-    import fitz
+import pymupdf
 except ImportError:
-    import pymupdf as fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
 
 OUT_ROOT = REPO_ROOT / "DATASETS" / "structural_preservation"
 

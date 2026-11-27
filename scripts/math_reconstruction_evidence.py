@@ -758,7 +758,7 @@ def main() -> int:
                 "arxiv_url": arxiv_url,
                 "source_locator": occ.source_locator,
                 "source_latex": latex,
-                "source_mathml_len": len(mathml),
+                "source_mathml_len": len(mathml) if mathml else 0,
                 "canonical_tree": tree,
                 "recovered": recovered,
                 "parse_path": parse_path,

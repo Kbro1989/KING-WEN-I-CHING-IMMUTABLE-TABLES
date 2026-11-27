@@ -111,10 +111,10 @@ def verify_isolation(script_path: Path) -> dict:
 def get_environment_info():
     try:
         # pyrefly: ignore[missing-import]
-        import pymupdf as fitz
+import pymupdf
     except ImportError:
         try:
-            import fitz
+import pymupdf
         except ImportError:
             fitz = None
     try:
@@ -199,7 +199,7 @@ def main():
         "environment": get_environment_info(),
         "render_specifications": {
             "zoom": 4.0,
-            "matrix": "fitz.Matrix(4.0, 4.0)",
+            "matrix": "pymupdf.Matrix(4.0, 4.0)",
             "binarization": "cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU",
             "connected_components_connectivity": 8,
             "margin_px": 32,

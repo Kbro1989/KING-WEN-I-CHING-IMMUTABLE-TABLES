@@ -25,9 +25,9 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from hierarchical_region_proposals import run_page
 try:
-    import fitz
+import pymupdf
 except ImportError:
-    import pymupdf as fitz
+import pymupdf
 
 PDF_PATH = REPO_ROOT / "DATASETS" / "benchmark_pdfs" / "1406.2661.pdf"
 MANIFEST_PATH = REPO_ROOT / "DATASETS" / "structural_preservation" / "1406.2661_positive_control_manifest.json"
@@ -163,7 +163,7 @@ def run_validation():
     pdf_sha = sha256_file(PDF_PATH)
     manifest = json.load(open(MANIFEST_PATH, encoding="utf-8"))
 
-    doc = fitz.open(PDF_PATH)
+    doc = pymupdf.open(PDF_PATH)
 
     # 1. Blind Proposal Generation on Pages 3, 4, 5
     page_proposals_map = {}

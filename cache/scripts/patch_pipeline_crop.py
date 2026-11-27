@@ -9,9 +9,9 @@ text = text.replace('\r\n', '\n')
 old_signature = 'def crop_pdf_region(self, pdf_path: Path, bbox: dict, padding: int = 2, page_num: int = 0, zoom: int = 4, min_content_ratio: float = 0.02) -> np.ndarray | None:'
 new_signature = 'def crop_pdf_region(self, pdf_path: Path, bbox: dict, padding: int | tuple[int, int] = (3, 2), page_num: int = 0, zoom: int = 4, min_content_ratio: float = 0.02) -> np.ndarray | None:'
 
-old_rect = """        doc = fitz.open(str(pdf_path))
+old_rect = """        doc = pymupdf.open(str(pdf_path))
         page = doc[page_num]  # use specified page
-        rect = fitz.Rect(bbox['x0'] - padding, bbox['y0'] - padding,
+        rect = pymupdf.Rect(bbox['x0'] - padding, bbox['y0'] - padding,
                         bbox['x1'] + padding, bbox['y1'] + padding)"""
 
 new_rect = """        if isinstance(padding, (tuple, list)):
@@ -19,9 +19,9 @@ new_rect = """        if isinstance(padding, (tuple, list)):
         else:
             pad_x, pad_y = padding, padding
 
-        doc = fitz.open(str(pdf_path))
+        doc = pymupdf.open(str(pdf_path))
         page = doc[page_num]  # use specified page
-        rect = fitz.Rect(bbox['x0'] - pad_x, bbox['y0'] - pad_y,
+        rect = pymupdf.Rect(bbox['x0'] - pad_x, bbox['y0'] - pad_y,
                         bbox['x1'] + pad_x, bbox['y1'] + pad_y)"""
 
 old_call = 'crop = self.crop_pdf_region(source_path, bbox, padding=15, page_num=max(0, candidate.get("page", 0) - 1))'

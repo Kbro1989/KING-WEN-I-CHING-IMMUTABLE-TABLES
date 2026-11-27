@@ -225,3 +225,4 @@ def expand_crop_context(
     if float(np.mean(gray < 250)) < min_content_ratio:
         return None
     return img_array
+

@@ -198,3 +198,4 @@ def verify_perimeter_clearance_gate_d4(
         "reason": reason,
         "status": "PASSED" if passed else "FAILED",
     }
+

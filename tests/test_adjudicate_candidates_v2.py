@@ -34,3 +34,4 @@ def test_text_match_exact_and_partial():
     assert _text_match("alpha + beta", "alpha + beta") is True
     assert _text_match("alpha beta gamma", "alpha beta delta", threshold=0.5) is True
     assert _text_match("alpha beta", "gamma delta", threshold=0.1) is False
+

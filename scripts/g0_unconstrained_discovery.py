@@ -417,3 +417,4 @@ if __name__ == "__main__":
         print(f"  {mark} {fid}  IoU={info['best_iou']:.4f}")
     print(f"\n  Matched: {adj['total_matched']}/{adj['total_sealed']} fixtures")
     print(f"\nOutput: {OUTPUT_PATH}")
+

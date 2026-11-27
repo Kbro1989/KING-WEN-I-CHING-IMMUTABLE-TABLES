@@ -181,3 +181,4 @@ if __name__ == "__main__":
     print("Overall Status:", rep["summary"]["overall_status"])
     print("L1 Discovery Passed:", f"{rep['summary']['l1_unconstrained_discovery_passed']}/{rep['summary']['total_specimens']}")
     print("Gate D4 Passed:", f"{rep['summary']['l5_gate_d4_passed']}/{rep['summary']['total_specimens']}")
+

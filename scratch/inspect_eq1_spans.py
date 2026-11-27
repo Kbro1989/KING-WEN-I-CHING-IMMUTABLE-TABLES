@@ -8,8 +8,8 @@ for p in d.get("level4_level5_proposals", []):
     pass
 
 # Read spans from rawdict
-import fitz
-doc = fitz.open("DATASETS/benchmark_pdfs/2102.03334.pdf")
+import pymupdf
+doc = pymupdf.open("DATASETS/benchmark_pdfs/2102.03334.pdf")
 p = doc[3]
 raw = p.get_text("rawdict")
 

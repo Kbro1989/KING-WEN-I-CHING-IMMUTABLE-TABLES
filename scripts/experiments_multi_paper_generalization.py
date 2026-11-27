@@ -533,7 +533,7 @@ def evaluate_output(
 
 
 def run_experiment():
-    import fitz  # type: ignore[import-not-found]
+import pymupdf  # type: ignore[import-not-found]
     import cv2  # type: ignore[import-not-found]
     import numpy as np  # type: ignore[import-not-found]
     from PIL import Image  # type: ignore[import-not-found]
@@ -589,14 +589,14 @@ def run_experiment():
             results.append(res)
             continue
 
-        doc = fitz.open(str(pdf_path))
+        doc = pymupdf.open(str(pdf_path))
         page = doc[page_num]
 
         pad_x, pad_y = 3, 2
-        rect = fitz.Rect(bbox['x0'] - pad_x, bbox['y0'] - pad_y, bbox['x1'] + pad_x, bbox['y1'] + pad_y)
+        rect = pymupdf.Rect(bbox['x0'] - pad_x, bbox['y0'] - pad_y, bbox['x1'] + pad_x, bbox['y1'] + pad_y)
 
         try:
-            pix = page.get_pixmap(matrix=fitz.Matrix(4, 4), clip=rect, colorspace=fitz.csRGB, alpha=False)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(4, 4), clip=rect, colorspace=pymupdf.csRGB, alpha=False)
             img_bgr = cv2.imdecode(np.frombuffer(pix.tobytes('png'), dtype=np.uint8), cv2.IMREAD_COLOR)
             doc.close()
 

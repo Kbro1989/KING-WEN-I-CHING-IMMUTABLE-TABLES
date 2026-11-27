@@ -1,4 +1,4 @@
-import fitz, json, hashlib
+import pymupdf, json, hashlib
 from pathlib import Path
 
 PDF_PATH = Path("DATASETS/benchmark_pdfs/2102.03334.pdf")
@@ -10,7 +10,7 @@ with PDF_PATH.open("rb") as f:
 pdf_sha = h.hexdigest()
 print(f"PDF SHA-256: {pdf_sha}")
 
-doc = fitz.open(PDF_PATH)
+doc = pymupdf.open(PDF_PATH)
 page = doc[3]  # Page 4 (0-based 3)
 
 raw = page.get_text("rawdict")
